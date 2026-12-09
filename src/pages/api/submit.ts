@@ -24,9 +24,13 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 export const POST: APIRoute = async ({ request, redirect }) => {
   const data = await request.formData();
   const wantsJson = (request.headers.get('accept') || '').includes('application/json');
-  const done = (ok: boolean, status = 200) =>
+  // `reason` says why a send failed, so the cause can be read from the browser or the Vercel logs:
+  //   not_configured  one of the three settings above is missing in Vercel
+  //   send_rejected   SendGrid refused the email (bad key, or the From address is not a verified sender)
+  //   send_failed     SendGrid could not be reached
+  const done = (ok: boolean, status = 200, reason?: string) =>
     wantsJson
-      ? new Response(JSON.stringify({ ok }), { status, headers: { 'content-type': 'application/json' } })
+      ? new Response(JSON.stringify(reason ? { ok, reason } : { ok }), { status, headers: { 'content-type': 'application/json' } })
       : redirect(ok ? '/thanks' : '/thanks?error=1', 303);
 
   // Spam trap: real people never fill this hidden field.
@@ -51,7 +55,7 @@ export const POST: APIRoute = async ({ request, redirect }) => {
   const from = import.meta.env.FORM_FROM_EMAIL || process.env.FORM_FROM_EMAIL;
   if (!key || !to || !from) {
     console.error('Form not sent: SENDGRID_API_KEY, FORM_TO_EMAIL or FORM_FROM_EMAIL is missing');
-    return done(false, 500);
+    return done(false, 500, 'not_configured');
   }
 
   const body = {
@@ -62,11 +66,17 @@ export const POST: APIRoute = async ({ request, redirect }) => {
     content: [{ type: 'text/html', value: `<h2>${esc(title)}</h2><table>${rows.join('')}</table>` }],
   };
 
-  const res = await fetch('https://api.sendgrid.com/v3/mail/send', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) console.error('SendGrid error', res.status, await res.text());
-  return done(res.ok, res.ok ? 200 : 502);
+  try {
+    const res = await fetch('https://api.sendgrid.com/v3/mail/send', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return done(true);
+    console.error(`Form "${form}" not sent: SendGrid answered ${res.status}`, await res.text());
+    return done(false, 502, 'send_rejected');
+  } catch (e) {
+    console.error(`Form "${form}" not sent: could not reach SendGrid`, e);
+    return done(false, 502, 'send_failed');
+  }
 };

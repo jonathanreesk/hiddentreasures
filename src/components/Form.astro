@@ -1,13 +1,15 @@
 ---
 // One form component for every form on the site. Submissions go to /api/submit,
 // which emails them via SendGrid (see SETUP.md).
+import { reader } from '../lib/content';
 interface Field { name: string; label: string; type?: 'text' | 'email' | 'tel' | 'textarea' | 'date' | 'select' | 'checkboxes'; help?: string; required?: boolean; full?: boolean; options?: string[]; autocomplete?: string }
 interface Props { form: string; fields: Field[]; submit?: string; thanks?: string }
 const { form, fields, submit = 'Send', thanks = 'Thanks. We\'ll be in touch soon.' } = Astro.props;
 const id = (n: string) => `${form}-${n}`;
+const settings = await reader.singletons.settings.read();
 ---
 <div style="position:relative">
-  <form class="form" method="post" action="/api/submit" data-form>
+  <form class="form" method="post" action="/api/submit" data-form data-mailto={settings?.email} data-subject={submit}>
     <input type="hidden" name="form" value={form} />
     <div class="hp" aria-hidden="true"><label for={id('cw')}>Leave this empty</label><input id={id('cw')} name="company_website" tabindex="-1" autocomplete="off" /></div>
     {fields.map((f) => f.type === 'checkboxes' ? (
@@ -39,5 +41,8 @@ const id = (n: string) => `${form}-${n}`;
     <p class="serif" style="margin:0 0 8px;font-size:clamp(24px,6.1vw,30px)">Thank you!</p>
     <p class="muted" style="margin:0">{thanks}</p>
   </div>
-  <p data-err hidden role="alert" style="margin:14px 0 0;color:var(--red);font-weight:600">Sorry, that didn't go through. Please try again, or call the store.</p>
+  <div data-err hidden role="alert" style="margin:14px 0 0">
+    <p style="margin:0;color:var(--red);font-weight:600">Sorry, that didn't go through. Your answers are still here, so please try again in a few minutes.</p>
+    <p data-err-mail hidden class="muted" style="margin:8px 0 0;font-size:15px">Still not working? <a data-err-mailto href="#" style="font-weight:700">Send your answers by email instead</a>. This opens your email app with everything filled in.</p>
+  </div>
 </div>
