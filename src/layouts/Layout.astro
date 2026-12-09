@@ -268,12 +268,34 @@ const annKey = announcement?.message ? announcement.message.length + ':' + annou
         const ok = form.parentElement!.querySelector<HTMLElement>('[data-ok]');
         const err = form.parentElement!.querySelector<HTMLElement>('[data-err]');
         if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+        if (err) err.hidden = true;
+        const data = new FormData(form);
         try {
-          const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { accept: 'application/json' } });
-          if (!res.ok) throw new Error();
+          const res = await fetch(form.action, { method: 'POST', body: data, headers: { accept: 'application/json' } });
+          if (!res.ok) {
+            const info = await res.json().catch(() => null);
+            console.error('Form not sent:', res.status, info?.reason || 'unknown reason');
+            throw new Error();
+          }
           form.hidden = true;
           if (ok) ok.hidden = false;
         } catch {
+          // Offer email as a way through, with the visitor's answers already written out
+          const to = form.dataset.mailto;
+          const link = err?.querySelector<HTMLAnchorElement>('[data-err-mailto]');
+          if (to && link) {
+            const lines: string[] = [];
+            form.querySelectorAll<HTMLElement>('.field, fieldset.field').forEach((f) => {
+              const label = (f.querySelector('label, legend')?.textContent || '').replace(' (optional)', '').trim();
+              const values = [...f.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input, textarea, select')]
+                .filter((el) => !(el instanceof HTMLInputElement && el.type === 'checkbox' && !el.checked))
+                .map((el) => el.value.trim()).filter(Boolean);
+              if (label && values.length) lines.push(`${label}: ${values.join(', ')}`);
+            });
+            const subject = `Website form: ${form.dataset.subject || String(data.get('form') || 'message')}`;
+            link.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+            err!.querySelector<HTMLElement>('[data-err-mail]')!.hidden = false;
+          }
           if (err) err.hidden = false;
           if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label || 'Send'; }
         }
