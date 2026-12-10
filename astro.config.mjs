@@ -5,7 +5,7 @@ import react from '@astrojs/react';
 import keystatic from '@keystatic/astro';
 
 // Pages are pre-rendered (static) for speed. Only the editor (/keystatic)
-// and the API routes (/api/submit, /api/edit for staff Quick edits) run on Vercel as server functions.
+// and the API route (/api/edit for staff Quick edits) run on Vercel as server functions.
 export default defineConfig({
   site: 'https://hiddentreasuresmn.org',
   output: 'static',

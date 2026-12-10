@@ -1,17 +1,34 @@
 ---
-// One form component for every form on the site. Submissions go to /api/submit,
-// which emails them via SendGrid (see SETUP.md).
+// One form component for every form on the site. Submissions go to Formspree,
+// which emails them to the store and keeps a copy in its dashboard (see SETUP.md, step 5).
+// To use a different Formspree form, set PUBLIC_FORM_ENDPOINT in Vercel or change the address below.
 import { reader } from '../lib/content';
 interface Field { name: string; label: string; type?: 'text' | 'email' | 'tel' | 'textarea' | 'date' | 'select' | 'checkboxes'; help?: string; required?: boolean; full?: boolean; options?: string[]; autocomplete?: string }
 interface Props { form: string; fields: Field[]; submit?: string; thanks?: string }
 const { form, fields, submit = 'Send', thanks = 'Thanks. We\'ll be in touch soon.' } = Astro.props;
 const id = (n: string) => `${form}-${n}`;
 const settings = await reader.singletons.settings.read();
+const endpoint = import.meta.env.PUBLIC_FORM_ENDPOINT || 'https://formspree.io/f/xgayoqkq';
+// Shown in the email subject and in the Formspree dashboard, so staff can tell the forms apart
+const FORM_NAMES: Record<string, string> = {
+  newsletter: 'Newsletter signup',
+  pickup: 'Pickup request',
+  bulk: 'Business or bulk donation',
+  apply: 'Employment expression of interest',
+  refer: 'Referral',
+  volunteer: 'Volunteer application',
+  story: 'Shared story',
+  contact: 'Contact message',
+  loyalty: 'Loyalty card profile',
+};
+const title = FORM_NAMES[form] || 'Website form';
 ---
 <div style="position:relative">
-  <form class="form" method="post" action="/api/submit" data-form data-mailto={settings?.email} data-subject={submit}>
-    <input type="hidden" name="form" value={form} />
-    <div class="hp" aria-hidden="true"><label for={id('cw')}>Leave this empty</label><input id={id('cw')} name="company_website" tabindex="-1" autocomplete="off" /></div>
+  <form class="form" method="post" action={endpoint} data-form data-mailto={settings?.email} data-subject={title}>
+    <input type="hidden" name="_subject" value={`Website: ${title}`} />
+    <input type="hidden" name="form" value={title} />
+    {/* Spam trap: real people never fill this hidden field, and Formspree discards anything that does. */}
+    <div class="hp" aria-hidden="true"><label for={id('cw')}>Leave this empty</label><input id={id('cw')} name="_gotcha" tabindex="-1" autocomplete="off" /></div>
     {fields.map((f) => f.type === 'checkboxes' ? (
       <fieldset class="field full" style="border:0;padding:0;margin:0">
         <legend style="font-weight:700;font-size:14px;margin-bottom:8px">{f.label}{f.required ? '' : ' (optional)'}</legend>

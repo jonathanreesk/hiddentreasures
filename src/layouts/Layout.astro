@@ -340,12 +340,15 @@ const annKey = announcement?.message ? announcement.message.length + ':' + annou
         const err = form.parentElement!.querySelector<HTMLElement>('[data-err]');
         if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
         if (err) err.hidden = true;
-        const data = new FormData(form);
+        // Ticked checkboxes that share a name are sent as one comma-separated answer
+        const data = new FormData();
+        const raw = new FormData(form);
+        for (const key of new Set(raw.keys())) data.set(key, raw.getAll(key).filter((v) => typeof v === 'string').join(', '));
         try {
           const res = await fetch(form.action, { method: 'POST', body: data, headers: { accept: 'application/json' } });
           if (!res.ok) {
             const info = await res.json().catch(() => null);
-            console.error('Form not sent:', res.status, info?.reason || 'unknown reason');
+            console.error('Form not sent:', res.status, info?.error || info?.errors?.map((x: { message?: string }) => x.message).join('; ') || 'unknown reason');
             throw new Error();
           }
           form.hidden = true;

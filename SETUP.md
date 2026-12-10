@@ -17,7 +17,7 @@ Vercel sees the commit and rebuilds the site (about 1 minute)
 The live site updates
 ```
 
-Forms (pickup requests, job applications, referrals, newsletter and so on) are emailed to the store through **SendGrid**.
+Forms (pickup requests, job applications, referrals, newsletter and so on) are emailed to the store through **Formspree**.
 
 ---
 
@@ -35,7 +35,7 @@ Forms (pickup requests, job applications, referrals, newsletter and so on) are e
 | `src/pages/` | One file per page (`/donate`, `/visit`, `/work-with-us`, `/our-story`, `/news`) |
 | `src/components/` | Reusable pieces: hero slider, forms, event cards, footer and so on |
 | `src/styles/global.css` | Brand colors, fonts and all styling |
-| `src/pages/api/submit.ts` | The form handler, which sends email through SendGrid |
+| `src/components/Form.astro` | The form component. Every form posts to Formspree. |
 | `public/images/` | Logos (`brand/`) and uploaded photos (`uploads/`) |
 | `.env.example` | The settings you need to add in Vercel |
 
@@ -75,7 +75,7 @@ git push -u origin main
 
 1. In Vercel, click **Add New → Project** and import the GitHub repo.
 2. Vercel detects **Astro** automatically. Leave the build settings as they are.
-3. Before the first deploy, open **Environment Variables** and add the SendGrid values (Step 5). You can add the editor values later.
+3. Forms need no environment variables (Step 5). You can add the editor values later.
 4. Click **Deploy**. You get a link like `hidden-treasures.vercel.app`.
 
 From now on, every push to `main` redeploys the site automatically.
@@ -118,17 +118,15 @@ The editor is now live at **/keystatic**. `/admin` also redirects there.
 
 ---
 
-## Step 5: Set up form emails (SendGrid)
+## Step 5: Form emails (Formspree)
 
-1. In SendGrid, verify the domain `hiddentreasuresmn.org`. If you can't, verify a single sender address instead.
-2. Create an API key with **Mail Send** permission only.
-3. Add these in Vercel → Environment Variables:
+Forms are sent through **Formspree**. Each submission is emailed to the store and also kept in the Formspree dashboard, so nothing is lost if an email goes astray.
 
-| Name | Example |
-|---|---|
-| `SENDGRID_API_KEY` | `SG.xxxx` |
-| `FORM_TO_EMAIL` | `hello@hiddentreasuresmn.org`. To send to more than one inbox, separate addresses with commas. |
-| `FORM_FROM_EMAIL` | `website@hiddentreasuresmn.org` (must be a verified sender) |
+1. The site is already connected to the store's Formspree form (`https://formspree.io/f/xgayoqkq`, in the "hidden treasures" project). There is nothing to add in Vercel.
+2. To change who receives the emails, sign in to Formspree, open the form, and edit its email settings.
+3. To point the site at a different Formspree form, add `PUBLIC_FORM_ENDPOINT` in Vercel → Environment Variables with the new form address, then redeploy.
+
+All of the site's forms share this one Formspree form. Each email's subject says which form it came from, for example "Website: Loyalty card profile". Formspree plans have a monthly submission limit, so check the plan covers the store's volume.
 
 Every form includes the visitor's email as **reply-to**, so staff can hit Reply. Each form also has a hidden spam trap.
 
@@ -179,7 +177,7 @@ Every address from the old Squarespace site still works, so Instagram bios, prin
 | `/trove` | `/news` (the space across the lot no longer has a name; its events are posts) |
 | eBay store, Jericho Road, prayer request email | Buttons on `/links`, plus links in the footer and on the Shop page |
 
-**Important:** the old loyalty "Complete your profile" form was a Squarespace form, so it stops working when Squarespace is cancelled. The new site has its own copy of that form with the same fields, emailed to the store through SendGrid. Export any existing profile submissions from Squarespace (Contacts or Form Storage) before you cancel.
+**Important:** the old loyalty "Complete your profile" form was a Squarespace form, so it stops working when Squarespace is cancelled. The new site has its own copy of that form with the same fields, emailed to the store through Formspree. Export any existing profile submissions from Squarespace (Contacts or Form Storage) before you cancel.
 
 The existing Google Forms for job interest and volunteering are still used: the Apply and Volunteer buttons open them. To use the site's own built-in forms instead, clear those links under **Work with us page** in the editor.
 
