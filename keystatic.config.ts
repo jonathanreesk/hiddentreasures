@@ -1,4 +1,9 @@
+import { createElement } from 'react';
 import { config, fields, collection, singleton } from '@keystatic/core';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const shortDate = (d?: string | null) => (d ? `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}` : '');
+const chicagoToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
 
 // ---------------------------------------------------------------------------
 // Where edits are saved
@@ -20,6 +25,14 @@ const image = (label: string, description?: string) =>
     publicPath: '/images/uploads/',
   });
 
+const videoFile = (label: string) =>
+  fields.file({
+    label,
+    description: 'Optional. Short MP4 clips only (under 50 MB). For longer videos, upload to YouTube and paste the link instead.',
+    directory: 'public/videos',
+    publicPath: '/videos/',
+  });
+
 const link = (label: string) =>
   fields.object(
     {
@@ -32,22 +45,25 @@ const link = (label: string) =>
 export default config({
   storage,
   ui: {
-    brand: { name: 'Hidden Treasures' },
+    brand: {
+      name: 'Editor',
+      mark: () => createElement('img', { src: '/images/brand/wordmark-red.png', alt: '', width: 120, height: 24, style: { display: 'block', width: 120, height: 'auto' } }),
+    },
     navigation: {
-      'Posts': ['events', 'stories'],
-      'Site-wide': ['settings', 'announcement', 'tagSale'],
-      'Pages': ['home', 'donate', 'work', 'about', 'trove', 'loyalty', 'partners', 'links'],
+      'Everyday edits': ['events', 'announcement', 'homeVideo', 'tagSale', 'settings'],
+      'Photos and videos': ['gallery', 'pageImages'],
+      'Pages': ['home', 'donate', 'work', 'about', 'loyalty', 'partners', 'links', 'stories', 'calendar'],
     },
   },
 
   collections: {
     // ------------------------------------------------------------- NEWS + EVENTS
     events: collection({
-      label: 'News and events',
+      label: '📅 Events, sales and news',
       slugField: 'title',
       path: 'content/events/*',
       format: { data: 'yaml' },
-      columns: ['title', 'startDate'],
+      columns: ['title', 'startDate', 'type'],
       schema: {
         title: fields.slug({ name: { label: 'Title' } }),
         type: fields.select({
@@ -59,8 +75,8 @@ export default config({
           ],
           defaultValue: 'event',
         }),
-        startDate: fields.date({ label: 'Date', description: 'For news, use the posting date', validation: { isRequired: true } }),
-        endDate: fields.date({ label: 'End date (optional)', description: 'For multi-day events like the Christmas Market' }),
+        startDate: fields.date({ label: 'Date', description: 'The day it happens (or starts). For news, the day you post it.', defaultValue: { kind: 'today' }, validation: { isRequired: true } }),
+        endDate: fields.date({ label: 'End date (optional)', description: 'Only for things that run several days, like the Christmas Market. It drops off the site 2 days after this date.' }),
         timeText: fields.text({ label: 'Time', description: 'For example: Mon to Sat, 10am to 6pm' }),
         location: fields.text({ label: 'Where', defaultValue: 'Main store' }),
         badge: fields.text({ label: 'Small label (optional)', description: 'For example: Grand opening' }),
@@ -68,13 +84,18 @@ export default config({
         body: fields.text({ label: 'Full details', multiline: true, description: 'Leave a blank line between paragraphs' }),
         image: image('Photo or flyer', 'Optional. Wide images look best.'),
         videoUrl: fields.url({ label: 'Video link (optional)', description: 'Paste a YouTube or Vimeo link and it will play on the page' }),
-        pinned: fields.checkbox({ label: 'Feature on the homepage', defaultValue: false }),
+        videoUpload: videoFile('Or upload a short video'),
+        gallery: fields.array(
+          fields.object({ image: image('Photo'), caption: fields.text({ label: 'Caption (optional)' }) }),
+          { label: 'More photos', itemLabel: (p) => p.fields.caption.value || 'Photo' }
+        ),
+        pinned: fields.checkbox({ label: 'Feature on the homepage', description: 'Shows it as the big card on the homepage while it is current', defaultValue: false }),
       },
     }),
 
     // ------------------------------------------------------------- STORIES
     stories: collection({
-      label: 'Stories',
+      label: '💬 Stories',
       slugField: 'name',
       path: 'content/stories/*',
       format: { data: 'yaml' },
@@ -92,7 +113,7 @@ export default config({
   singletons: {
     // ------------------------------------------------------------- SETTINGS
     settings: singleton({
-      label: 'Store info and hours',
+      label: '🕘 Store info and hours',
       path: 'content/settings',
       format: { data: 'yaml' },
       schema: {
@@ -114,27 +135,28 @@ export default config({
           options: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => ({ label: d, value: d })),
           defaultValue: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
         }),
-        openHour: fields.integer({ label: 'Opening hour (24h clock)', defaultValue: 10 }),
-        closeHour: fields.integer({ label: 'Closing hour (24h clock)', defaultValue: 19 }),
+        openHour: fields.integer({ label: 'Opening hour, for the "Open now" badge', description: 'Use the 24-hour clock: 10 means 10am, 13 means 1pm', defaultValue: 10, validation: { min: 0, max: 23 } }),
+        closeHour: fields.integer({ label: 'Closing hour, for the "Open now" badge', description: 'Use the 24-hour clock: 19 means 7pm, 18 means 6pm', defaultValue: 19, validation: { min: 1, max: 24 } }),
         instagramUrl: fields.url({ label: 'Instagram link' }),
         facebookUrl: fields.url({ label: 'Facebook link' }),
         giveUrl: fields.url({ label: 'Online giving link (optional)', description: 'Shown quietly in the footer only' }),
         ebayUrl: fields.url({ label: 'eBay store link', description: 'Shop from home' }),
-        loyaltyUrl: fields.url({ label: 'Treasure Hunter loyalty program link' }),
+        loyaltyUrl: fields.text({ label: 'Loyalty program link', defaultValue: '/loyalty' }),
         prayerEmail: fields.text({ label: 'Prayer request email', description: 'Where the "Prayer request" link sends email' }),
       },
     }),
 
     announcement: singleton({
-      label: 'Announcement bar',
+      label: '📣 Top ribbon (announcement)',
       path: 'content/announcement',
       format: { data: 'yaml' },
       schema: {
-        enabled: fields.checkbox({ label: 'Show the bar at the top of every page', defaultValue: false }),
-        label: fields.text({ label: 'Small label', defaultValue: 'Now open' }),
-        message: fields.text({ label: 'Message' }),
+        enabled: fields.checkbox({ label: '1. Show the ribbon at the top of every page', defaultValue: false }),
+        label: fields.text({ label: '2. Small label', description: 'One or two words, for example: Now open', defaultValue: 'Now open' }),
+        message: fields.text({ label: '3. Message', description: 'Keep it to one short sentence' }),
         linkText: fields.text({ label: 'Link text', defaultValue: 'Details' }),
         linkUrl: fields.text({ label: 'Link', defaultValue: '/news' }),
+        hideAfter: fields.date({ label: 'Hide after (optional)', description: 'The ribbon disappears by itself after this day' }),
       },
     }),
 
@@ -146,6 +168,7 @@ export default config({
       schema: {
         slides: fields.array(
           fields.object({
+            hideAfter: fields.date({ label: 'Hide after (optional)', description: 'The slide disappears by itself after this day. Good for seasonal slides.' }),
             eyebrow: fields.text({ label: 'Small text above the headline' }),
             title: fields.text({ label: 'Headline' }),
             body: fields.text({ label: 'Text', multiline: true }),
@@ -228,7 +251,7 @@ export default config({
 
     // ------------------------------------------------------------- TAG SALE
     tagSale: singleton({
-      label: 'Color tag sale',
+      label: '🏷️ Color tag sale',
       path: 'content/tag-sale',
       format: { data: 'yaml' },
       schema: {
@@ -244,41 +267,100 @@ export default config({
             }),
             discount: fields.text({ label: 'Discount', description: 'For example: 50% off' }),
           }),
-          { label: 'Weeks', itemLabel: (p) => `${p.fields.start.value}: ${p.fields.color.value} tags ${p.fields.discount.value}` }
+          {
+            label: 'Weeks',
+            description: 'Add one row per week. Old weeks can stay; only the current week shows on the site.',
+            itemLabel: (p) => {
+              const s = p.fields.start.value, e = p.fields.end.value, t = chicagoToday();
+              const now = s && e && s <= t && t <= e ? '👉 THIS WEEK: ' : e && e < t ? '(past) ' : '';
+              const c = p.fields.color.value;
+              return `${now}${shortDate(s)} to ${shortDate(e)}: ${c.charAt(0).toUpperCase() + c.slice(1)} tags ${p.fields.discount.value || ''}`;
+            },
+          }
         ),
       },
     }),
 
-    // ------------------------------------------------------------- THE TROVE
-    trove: singleton({
-      label: 'The Trove (pop-up boutique)',
-      path: 'content/trove',
+    // ------------------------------------------------------------- HOMEPAGE VIDEO
+    homeVideo: singleton({
+      label: '🎬 Homepage video',
+      path: 'content/home-video',
+      format: { data: 'yaml' },
+      schema: {
+        show: fields.checkbox({ label: '1. Show the video on the homepage', defaultValue: true }),
+        video: fields.file({
+          label: '2. Upload the video (MP4)',
+          description: 'Short clips under 50 MB work best. For anything longer, leave this empty and paste a YouTube link below.',
+          directory: 'public/videos',
+          publicPath: '/videos/',
+        }),
+        youtube: fields.url({ label: 'Or paste a YouTube or Vimeo link instead', description: 'If both are filled in, the link is used.' }),
+        title: fields.text({ label: '3. Headline next to the video' }),
+        text: fields.text({ label: 'A sentence or two (optional)', multiline: true }),
+        cover: image('Cover photo (optional)', 'The still image people see before pressing play. Leave empty to use the first frame.'),
+        buttonText: fields.text({ label: 'Button text (optional)', description: 'For example: See market details' }),
+        buttonLink: fields.text({ label: 'Button link (optional)', description: 'For example: /news/christmas-market' }),
+        hideAfter: fields.date({ label: 'Hide after (optional)', description: 'The video disappears from the homepage by itself after this day' }),
+      },
+    }),
+
+    // ------------------------------------------------------------- GALLERY
+    gallery: singleton({
+      label: '🖼️ Photo and video gallery',
+      path: 'content/gallery',
       format: { data: 'yaml' },
       schema: {
         intro: fields.text({ label: 'Intro', multiline: true }),
-        address: fields.text({ label: 'Address' }),
-        status: fields.select({
-          label: 'Right now the Trove is',
-          options: [
-            { label: 'Open', value: 'open' },
-            { label: 'Closed between pop-ups', value: 'closed' },
-          ],
-          defaultValue: 'open',
-        }),
-        current: fields.text({ label: 'Current or next pop-up', description: 'For example: Christmas Market' }),
-        currentDetails: fields.text({ label: 'Its dates and hours', multiline: true }),
-        currentLink: fields.text({ label: 'Link for more details', description: 'For example /news/christmas-market' }),
-        past: fields.array(
-          fields.object({ name: fields.text({ label: 'Pop-up name' }), text: fields.text({ label: 'What it was', multiline: true }) }),
-          { label: 'Past pop-ups', itemLabel: (p) => p.fields.name.value }
+        items: fields.array(
+          fields.object({
+            kind: fields.select({ label: 'Type', options: [{ label: 'Photo', value: 'photo' }, { label: 'Video', value: 'video' }], defaultValue: 'photo' }),
+            image: image('Photo (for a video, this is the cover image)'),
+            videoUrl: fields.url({ label: 'Video link (YouTube or Vimeo)' }),
+            videoUpload: videoFile('Or upload a short video'),
+            caption: fields.text({ label: 'Caption' }),
+            altText: fields.text({ label: 'Describe the photo (for screen readers)', description: 'For example: A shopper browsing the women’s clothing racks' }),
+            featured: fields.checkbox({ label: 'Show on the homepage and Shop page photo strips', defaultValue: false }),
+          }),
+          { label: 'Photos and videos', itemLabel: (p) => `${p.fields.kind.value === 'video' ? 'Video' : 'Photo'}: ${p.fields.caption.value || 'untitled'}${p.fields.featured.value ? ' (featured)' : ''}` }
         ),
-        gallery: fields.array(image('Photo'), { label: 'Photo gallery' }),
+      },
+    }),
+
+    // ------------------------------------------------------------- PAGE IMAGES
+    pageImages: singleton({
+      label: '🏞️ Page header photos',
+      path: 'content/page-images',
+      format: { data: 'yaml' },
+      schema: {
+        donate: image('Donate page'),
+        visit: image('Shop page'),
+        work: image('Work with us page'),
+        news: image('News and events page'),
+        loyalty: image('Loyalty program page'),
+        partners: image('Partners page'),
+        gallery: image('Gallery page'),
+      },
+    }),
+
+    // ------------------------------------------------------------- CALENDAR GRAPHICS
+    calendar: singleton({
+      label: 'Monthly calendar graphic',
+      path: 'content/calendar',
+      format: { data: 'yaml' },
+      schema: {
+        months: fields.array(
+          fields.object({
+            month: fields.text({ label: 'Month', description: 'Year and month, for example 2026-12' }),
+            image: image('Calendar image (optional)', 'The designed monthly calendar, for example from Canva. Shown under the calendar on the News and events page, with a download link.'),
+          }),
+          { label: 'Months', itemLabel: (p) => p.fields.month.value }
+        ),
       },
     }),
 
     // ------------------------------------------------------------- LOYALTY
     loyalty: singleton({
-      label: 'Treasure Hunters (loyalty)',
+      label: 'Loyalty program',
       path: 'content/loyalty',
       format: { data: 'yaml' },
       schema: {
@@ -346,6 +428,25 @@ export default config({
         headline: fields.text({ label: 'Headline' }),
         intro: fields.text({ label: 'Intro', multiline: true }),
         mission: fields.text({ label: 'Mission statement' }),
+        storyTitle: fields.text({ label: 'Timeline headline' }),
+        storyIntro: fields.text({ label: 'Timeline intro', multiline: true }),
+        chapters: fields.array(
+          fields.object({
+            marker: fields.text({ label: 'Year or label', description: 'For example: 1990, A gift, Today' }),
+            art: fields.select({ label: 'Drawing', options: [
+              { label: 'An open door', value: 'door' },
+              { label: 'A seed sprouting', value: 'seed' },
+              { label: 'The storefront', value: 'store' },
+              { label: 'Our team (people grid)', value: 'people' },
+              { label: 'The donate, sell, give circle', value: 'circle' },
+            ], defaultValue: 'door' }),
+            title: fields.text({ label: 'Title' }),
+            text: fields.text({ label: 'Text', multiline: true }),
+          }),
+          { label: 'Timeline chapters', itemLabel: (p) => `${p.fields.marker.value}: ${p.fields.title.value}` }
+        ),
+        teamCount: fields.integer({ label: 'Number of team members', defaultValue: 32 }),
+        recoveryShare: fields.integer({ label: 'Percent of the team in recovery', defaultValue: 75 }),
         story: fields.text({ label: 'Our story', multiline: true, description: 'Leave a blank line between paragraphs' }),
         convictions: fields.array(fields.text({ label: 'Conviction' }), { label: 'Core convictions', itemLabel: (p) => p.value }),
         faith: fields.text({ label: 'Our faith', multiline: true }),

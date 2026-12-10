@@ -1,5 +1,5 @@
 slides:
-- eyebrow: Thrift store · Mission · Community
+- eyebrow: Nonprofit thrift store · Mission · Community
   title: Find a treasure. Change a life.
   body: Everything you donate or buy here helps keep people in recovery and re-entry working.
   image: /images/uploads/storefront-photo-sharp.jpg
@@ -10,7 +10,8 @@ slides:
   secondary:
     label: Plan your visit
     href: /visit
-- eyebrow: Now open · Nov 9 to 21
+- hideAfter: '2026-11-21'
+  eyebrow: Now open · Nov 9 to 21
   title: The Christmas Market is open.
   body: New and vintage holiday finds, just across the lot from the main store. Monday to Saturday, 10am to 6pm.
   image: /images/uploads/shop-photo.jpg
@@ -23,7 +24,7 @@ slides:
     href: https://maps.google.com/?q=2915+Pentagon+Dr+St+Anthony+MN+55418
 - eyebrow: Work with us
   title: You're welcome here.
-  body: We hold the employment door open for our brothers and sisters in recovery. A majority of our paid hours are reserved for friends in addiction recovery and re-entry.
+  body: We hold the employment door open for our brothers and sisters in recovery.
   image: /images/uploads/staff-welcome.jpg
   tint: red
   primary:

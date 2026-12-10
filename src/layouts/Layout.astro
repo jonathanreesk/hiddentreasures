@@ -1,18 +1,20 @@
 ---
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
+import Watermark from '../components/Watermark.astro';
 import { reader } from '../lib/content';
 
-interface Props { title?: string; description?: string; image?: string }
+interface Props { title?: string; description?: string; image?: string; noindex?: boolean }
 const {
   title,
   description = 'Hidden Treasures is a nonprofit Christian thrift store in St Anthony, MN. Donate goods, shop for bargains, and support meaningful work for neighbors rebuilding their lives.',
   image = '/images/og.jpg',
+  noindex = false,
 } = Astro.props;
 
 const settings = await reader.singletons.settings.read();
 const announcement = await reader.singletons.announcement.read();
-const pageTitle = title ? `${title} | Hidden Treasures Thrift Store` : 'Hidden Treasures Thrift Store | Find a treasure. Change a life.';
+const pageTitle = title ? `${title} | Hidden Treasures Thrift Store` : 'Hidden Treasures | Nonprofit Thrift Store in St Anthony, MN';
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
   { href: '/donate', label: 'Donate goods' },
@@ -31,6 +33,7 @@ const annKey = announcement?.message ? announcement.message.length + ':' + annou
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{pageTitle}</title>
   <meta name="description" content={description} />
+  {noindex && <meta name="robots" content="noindex, nofollow" />}
   <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
   <meta property="og:title" content={pageTitle} />
   <meta property="og:description" content={description} />
@@ -58,7 +61,7 @@ const annKey = announcement?.message ? announcement.message.length + ':' + annou
   <a class="skip" href="#main">Skip to content</a>
 
   {announcement?.enabled && announcement.message && (
-    <div class="announce" data-announce={annKey}>
+    <div class="announce" data-announce={annKey} data-hide-after={announcement.hideAfter || undefined}>
       <div class="wrap">
         {announcement.label && <span class="pill">{announcement.label}</span>}
         <p>{announcement.message}</p>
@@ -69,6 +72,7 @@ const annKey = announcement?.message ? announcement.message.length + ':' + annou
   )}
 
   <header class="site-header">
+    <img class="header-peek" src="/images/brand/compass-rose-red.png" alt="" aria-hidden="true" />
     <div class="wrap bar">
       <a class="logo" href="/" aria-label="Hidden Treasures Thrift Store home">
         <img src="/images/brand/wordmark-red.png" alt="Hidden Treasures Thrift Store" width="284" height="56" />
@@ -91,7 +95,8 @@ const annKey = announcement?.message ? announcement.message.length + ':' + annou
     <slot />
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer has-wm">
+    <Watermark variant="rose" tone="light" opacity={0.045} style="width:900px;left:50%;margin-left:-450px;bottom:-40px" />
     <div class="wrap">
       <div class="cols">
         <div class="col">
@@ -125,10 +130,10 @@ const annKey = announcement?.message ? announcement.message.length + ':' + annou
         <div class="col">
           <p class="label" style="margin:0">More</p>
           <a href="/our-story">Our story</a>
-          <a href="/trove">The Trove</a>
+          <a href="/gallery">Gallery</a>
           <a href="/partners">Partners</a>
-          {settings?.ebayUrl && <a href={settings.ebayUrl}>Shop on eBay</a>}
-          <a href="/loyalty">Treasure Hunters rewards</a>
+          {settings?.ebayUrl && <a href={settings.ebayUrl}>Shop from home</a>}
+          <a href="/loyalty">Loyalty program</a>
           {settings?.prayerEmail && <a href={`mailto:${settings.prayerEmail}?subject=Prayer%20Request`}>Prayer request</a>}
           <a href="/links">All links</a>
         </div>
@@ -152,6 +157,20 @@ const annKey = announcement?.message ? announcement.message.length + ':' + annou
 
   <button type="button" class="to-top" aria-label="Back to top" data-top><Icon name="left" size={20} /></button>
 
+  <script is:inline>
+    // Hide anything with a "Hide after" date that has passed (Minneapolis time), so nothing goes stale
+    (function () {
+      var t = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+      document.querySelectorAll('[data-hide-after]').forEach(function (el) {
+        if (el.getAttribute('data-hide-after') < t) {
+          el.hidden = true; el.setAttribute('data-expired', '');
+          // Show its stand-in, if it has one (for example a photo where the video was)
+          var f = el.getAttribute('data-fallback'); var fe = f && document.querySelector(f);
+          if (fe) fe.hidden = false;
+        }
+      });
+    })();
+  </script>
   <script>
     // Back to top: appears after scrolling down a couple of screens
     const topBtn = document.querySelector<HTMLButtonElement>('[data-top]');
@@ -259,6 +278,58 @@ const annKey = announcement?.message ? announcement.message.length + ':' + annou
       const label = el.querySelector('[data-status-label]');
       if (label) label.textContent = isOpen ? 'Open now' : days.includes(parts.weekday) ? 'Closed now' : 'Closed today';
     });
+
+    // Event timing: hide events that ended more than 2 days ago, flag "Happening now" and "Just ended".
+    // Runs in the visitor's browser in Minneapolis time, so lists stay current between site updates.
+    {
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+      const days = (a: string, b: string) => Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 86400000);
+      document.querySelectorAll<HTMLElement>('[data-when]').forEach((el) => {
+        const start = el.dataset.start || '', end = el.dataset.end || start, type = el.dataset.type;
+        const flag = el.querySelector<HTMLElement>('[data-flag]');
+        const setFlag = (t: string, cls: string) => { if (flag) { flag.textContent = t; flag.className = 'when-flag ' + cls; flag.hidden = false; } };
+        // General news (not a closure) has no flags and drops off after two weeks
+        if (type === 'news' && !el.dataset.closed) { if (days(today, start) > 14) { el.classList.add('expired'); el.hidden = true; } return; }
+        if (start <= today && today <= end) setFlag(start === end ? 'Today' : 'Happening now', 'now');
+        else if (start > today && days(start, today) === 1) setFlag('Tomorrow', 'soon');
+        else if (end < today) {
+          const ago = days(today, end);
+          if (ago <= 2) setFlag(ago === 1 ? 'Ended yesterday' : 'Just ended', 'ended');
+          else { el.classList.add('expired'); el.hidden = true; }
+        }
+      });
+      // Lists show only the first few current items; featured spots pick the first current item
+      document.querySelectorAll<HTMLElement>('[data-when-list]').forEach((list) => {
+        const limit = Number(list.dataset.limit || 99);
+        let shown = 0;
+        list.querySelectorAll<HTMLElement>('[data-when]').forEach((el) => { if (!el.hidden) { if (shown >= limit) el.hidden = true; else shown++; } });
+        const empty = list.querySelector<HTMLElement>('[data-empty]');
+        if (empty) empty.hidden = shown > 0;
+      });
+      document.querySelectorAll<HTMLElement>('[data-when-pick]').forEach((box) => {
+        const items = [...box.querySelectorAll<HTMLElement>('[data-pick-item]')];
+        const ok = items.find((it) => !it.querySelector<HTMLElement>('[data-when]')?.hidden) || items[0];
+        items.forEach((it) => { it.hidden = it !== ok; const w = it.querySelector<HTMLElement>('[data-when]'); if (it === ok && w) w.hidden = false; });
+      });
+    }
+
+    // Watermarks drift very slightly as you scroll (off for reduced motion)
+    const wms = [...document.querySelectorAll<HTMLElement>('[data-wm]')];
+    if (wms.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let ticking = false;
+      const drift = () => {
+        const vh = window.innerHeight;
+        wms.forEach((el) => {
+          const r = el.parentElement!.getBoundingClientRect();
+          if (r.bottom < 0 || r.top > vh) return;
+          const p = (r.top + r.height / 2 - vh / 2) / vh;
+          el.style.setProperty('--drift', `${(p * -40).toFixed(1)}px`);
+        });
+        ticking = false;
+      };
+      window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(drift); } }, { passive: true });
+      drift();
+    }
 
     // Forms: send in the background and show a thank-you message
     document.querySelectorAll<HTMLFormElement>('form[data-form]').forEach((form) => {
