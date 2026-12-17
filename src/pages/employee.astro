@@ -1,0 +1,199 @@
+---
+// Team resources: forms, policies and printables for store staff. Moved from the old Squarespace /employee page.
+// One shared team password (EMPLOYEE_PASSWORD in Vercel), separate from the Quick edits password.
+// Staff edit the links and files in the editor under "Staff only > Team resources".
+// Documents live in /staff-files and are served by /employee/files/[name] to logged-in staff only.
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import { reader, dateLong } from '../lib/content';
+import { env, TEAM_COOKIE, makeSession, validSession, sameText } from '../lib/edit-session';
+
+export const prerender = false;
+
+const SESSION_DAYS = 30;
+const PASSWORD = env('EMPLOYEE_PASSWORD');
+const { request, cookies, clientAddress, url } = Astro;
+Astro.response.headers.set('cache-control', 'private, no-store');
+Astro.response.headers.set('x-robots-tag', 'noindex, nofollow');
+
+// Only send people back to one of our own staff files after logging in
+const next = (url.searchParams.get('next') || '').startsWith('/employee/files/') ? url.searchParams.get('next')! : '/employee';
+
+// Lockout: 5 wrong passwords from one address locks it for 15 minutes (per server instance)
+const g = globalThis as unknown as { __htTeamTries?: Map<string, { n: number; until: number }> };
+const tries = (g.__htTeamTries ??= new Map());
+
+let error = '';
+if (request.method === 'POST') {
+  const form = await request.formData();
+  if (form.get('action') === 'logout') {
+    cookies.delete(TEAM_COOKIE, { path: '/' });
+    return Astro.redirect('/employee', 303);
+  }
+  const ip = clientAddress || 'unknown';
+  const t = tries.get(ip);
+  if (!PASSWORD) {
+    error = 'The team password has not been set up yet. Please ask Jonathan.';
+  } else if (t && t.until > Date.now()) {
+    error = `Too many wrong tries. Please wait ${Math.ceil((t.until - Date.now()) / 60000)} minutes.`;
+  } else if (sameText(String(form.get('password') || '').trim(), PASSWORD)) {
+    tries.delete(ip);
+    cookies.set(TEAM_COOKIE, makeSession(SESSION_DAYS, 'team'), { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: SESSION_DAYS * 86400 });
+    return Astro.redirect(next, 303);
+  } else {
+    const n = (t?.n || 0) + 1;
+    tries.set(ip, { n, until: n >= 5 ? Date.now() + 15 * 60000 : 0 });
+    error = n >= 5 ? 'Too many wrong tries. Please wait 15 minutes.' : 'That password is not right. Please try again.';
+  }
+}
+
+const loggedIn = Boolean(PASSWORD) && validSession(cookies.get(TEAM_COOKIE)?.value, 'team');
+
+const page = loggedIn ? await reader.singletons.employee.read() : null;
+
+// This week's and next week's tag color, from the tag sale schedule in Quick edits
+const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+const tagSale = loggedIn ? await reader.singletons.tagSale.read() : null;
+const weeks = [...(tagSale?.weeks ?? [])].filter((w) => w.start && w.end).sort((a, b) => a.start!.localeCompare(b.start!));
+const thisWeek = weeks.find((w) => w.start! <= today && today <= w.end!);
+const nextWeek = weeks.find((w) => w.start! > today);
+const hex: Record<string, [string, string]> = {
+  blue: ['#3e5f9e', '#fff'], green: ['#3f8f4f', '#fff'], red: ['#a33749', '#fff'], yellow: ['#f2c94c', '#231f1b'],
+  orange: ['#c45d3b', '#fff'], purple: ['#6b4c9a', '#fff'], pink: ['#e58fb2', '#231f1b'], white: ['#ffffff', '#231f1b'],
+};
+
+const kindLabel: Record<string, string> = { form: 'Form', sheet: 'Spreadsheet', doc: 'Policy', print: 'Print' };
+const kindIcon: Record<string, string> = {
+  form: '<path d="M9 4h6v3H9z"/><path d="M15 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M9 12l2 2 4-4"/>',
+  sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>',
+  doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  print: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+};
+const hrefFor = (it: { url: string; file: string | null }) => it.url || it.file || '';
+---
+<Layout title="Team resources" description="Forms, policies and printables for the Hidden Treasures team." noindex>
+  {!loggedIn ? (
+    <section class="section team-login-wrap">
+      <div class="wrap">
+        <form method="post" class="card pad team-login">
+          <img src="/images/brand/compass-badge-red.png" alt="" width="72" height="72" class="team-badge" />
+          <p class="eyebrow" style="margin-bottom:8px">Team only</p>
+          <h1 class="h3" style="margin:0 0 10px">Team resources</h1>
+          <p class="muted" style="margin:0 0 24px">Enter the team password to see forms, policies and printables.</p>
+          <label class="team-field">
+            <span class="label">Password</span>
+            <input type="password" name="password" autocomplete="current-password" required autofocus />
+          </label>
+          {error && <p class="team-error" role="alert">{error}</p>}
+          <button class="btn btn-red team-wide" type="submit">Open team resources</button>
+          <p class="muted" style="margin:16px 0 0;font-size:14px">You'll stay logged in on this device for 30 days. Don't know the password? Ask your team lead.</p>
+        </form>
+      </div>
+    </section>
+  ) : (
+    <>
+      <PageHero eyebrow="Team only" title={page?.headline || 'Team resources'} lead={page?.intro} image="/images/uploads/team-meeting.jpg" />
+
+      <section class="team-tag-sec">
+        <div class="wrap">
+          <div class="card pad outline team-tag">
+            {thisWeek ? (
+              <>
+                <span class="tagsale-tag" style={`background:${(hex[thisWeek.color] ?? hex.blue)[0]};color:${(hex[thisWeek.color] ?? hex.blue)[1]}`} aria-hidden="true"><span class="hole"></span></span>
+                <div>
+                  <p class="label" style="margin:0 0 4px;color:var(--red)">This week's tag color</p>
+                  <p class="serif" style="font-size:clamp(22px,5.5vw,28px);margin:0"><span style="text-transform:capitalize">{thisWeek.color}</span> tags are {thisWeek.discount}</p>
+                  <p class="muted" style="margin:4px 0 0;font-size:15px">
+                    Through {dateLong(thisWeek.end!)}.
+                    {nextWeek && <> Next: <span style="text-transform:capitalize">{nextWeek.color}</span> tags {nextWeek.discount} from {dateLong(nextWeek.start!)}.</>}
+                  </p>
+                </div>
+              </>
+            ) : (
+              <div>
+                <p class="label" style="margin:0 0 4px;color:var(--red)">This week's tag color</p>
+                <p style="margin:0">No tag week is set for today. A lead can add the next weeks in Quick edits under Tag sale.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section class="section" style="--pt:48px">
+        <div class="wrap team-groups">
+          {page?.groups.map((g) => (
+            <div>
+              <h2 class="label team-group-title">{g.title}</h2>
+              <ul class="team-grid">
+                {g.items.filter((it) => hrefFor(it)).map((it) => (
+                  <li>
+                    <a class="card outline lift team-item" href={hrefFor(it)} target="_blank" rel="noopener">
+                      <span class={`team-icon k-${it.kind}`}>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={kindIcon[it.kind] ?? kindIcon.doc} />
+                      </span>
+                      <span class="team-text">
+                        <span class="team-name">{it.label}</span>
+                        {it.note && <span class="team-note">{it.note}</span>}
+                        <span class="team-kind">{kindLabel[it.kind] ?? 'Document'}{it.file && !it.url ? ' · PDF' : ''}</span>
+                      </span>
+                      <span class="team-go" aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          <form method="post" class="team-logout">
+            <input type="hidden" name="action" value="logout" />
+            <p class="muted" style="margin:0">Using a shared computer? Log out when you're done.</p>
+            <button class="btn btn-outline" type="submit">Log out</button>
+          </form>
+        </div>
+      </section>
+    </>
+  )}
+</Layout>
+
+<style>
+  .team-login-wrap { min-height: 70vh; display: flex; align-items: center; }
+  .team-login { max-width: 440px; margin: 0 auto; box-shadow: 0 30px 60px rgba(35, 31, 27, .12); text-align: left; }
+  .team-badge { width: 64px; height: auto; margin: 0 0 18px; }
+  .team-field { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
+  .team-field .label { font-size: 13px; }
+  .team-field input { font: inherit; font-size: 17px; min-height: 52px; padding: 0 16px; border-radius: 14px; border: 2px solid rgba(35, 31, 27, .18); background: #fff; color: var(--ink); }
+  .team-field input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 4px rgba(163, 55, 73, .15); }
+  .team-error { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: #fbe9ec; color: #7d2333; font-weight: 600; font-size: 15px; }
+  .team-wide { width: 100%; }
+
+  .team-tag-sec { padding: 48px 0 0; }
+  .team-tag { display: flex; gap: 22px; align-items: center; padding: 26px 30px; }
+  .team-tag .tagsale-tag { flex: 0 0 auto; }
+
+  .team-groups { display: flex; flex-direction: column; gap: 48px; }
+  .team-group-title { margin: 0 0 16px; color: var(--muted); }
+  .team-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .team-item { display: flex; gap: 16px; align-items: flex-start; height: 100%; padding: 22px; text-decoration: none; color: var(--ink); }
+  .team-item:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+  .team-icon { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--cream); color: var(--ink); }
+  .team-icon.k-form { background: #f9dde3; color: #7d2333; }
+  .team-icon.k-sheet { background: #dcefdc; color: #2c6b3a; }
+  .team-icon.k-doc { background: #dcebf3; color: #2c5470; }
+  .team-icon.k-print { background: #f6ecd4; color: #75561a; }
+  .team-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+  .team-name { font-weight: 700; font-size: 17px; line-height: 1.3; }
+  .team-note { font-size: 15px; line-height: 1.5; color: var(--muted); }
+  .team-kind { margin-top: 4px; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .team-go { flex: 0 0 auto; color: var(--red); font-weight: 700; }
+
+  .team-logout { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: 28px; border-top: 1px solid rgba(35, 31, 27, .12); }
+
+  @media (max-width: 980px) { .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) {
+    .team-grid { grid-template-columns: 1fr; gap: 12px; }
+    .team-item { padding: 18px; }
+    .team-tag-sec { padding-top: 32px; }
+    .team-tag { padding: 22px; gap: 16px; }
+    .team-groups { gap: 40px; }
+  }
+</style>

@@ -252,3 +252,15 @@ Old events take care of themselves, so there's no need to delete them:
 - **Colors:** Brick Red `#a33749` is the main action color. The others are Campfire Orange `#c45d3b`, Wave Blue `#a6ccdd`, Windsor Toffee `#cdb68c`, Dark Brown Gray `#231f1b` and Dark Gray `#3e3534`. All are set in `src/styles/global.css`.
 - **Fonts:** Young Serif for headings stands in for ITC Bookman Std Bold, which needs a paid web license. If the ministry buys one, add the font files and change `--serif` in `global.css`. Courier Prime and Open Sans are used as the brand guide specifies.
 - **Motion:** slideshow fades, scroll-in reveals and hover lifts. All of it switches off for visitors who have "reduce motion" turned on.
+
+---
+
+## Team resources page (/employee)
+
+A staff-only page with forms, policies and printables, moved from the old Squarespace employee page.
+
+- **Password:** add `EMPLOYEE_PASSWORD` in Vercel > Settings > Environment Variables, then redeploy. Until it is set, the page stays locked for everyone. Staff stay logged in for 30 days per device. Changing the password logs every device out.
+- **Editing:** in the editor under **Staff only > Team resources**. Each item is either a link (Google Form, Sheet and so on) or an uploaded PDF.
+- **Documents** are saved in `staff-files/` and served from `/employee/files/...` to logged-in staff only. They are not public.
+- **This week's tag color** at the top of the page comes from the tag sale weeks in Quick edits.
+- The original Squarespace page is recorded in `archive/squarespace-employee/`.

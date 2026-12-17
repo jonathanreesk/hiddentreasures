@@ -53,6 +53,7 @@ export default config({
       'Everyday edits': ['events', 'announcement', 'homeVideo', 'tagSale', 'settings'],
       'Photos and videos': ['gallery', 'pageImages'],
       'Pages': ['home', 'donate', 'work', 'about', 'loyalty', 'partners', 'links', 'stories', 'calendar'],
+      'Staff only': ['employee'],
     },
   },
 
@@ -384,6 +385,47 @@ export default config({
             highlight: fields.checkbox({ label: 'Highlight in red', defaultValue: false }),
           }),
           { label: 'Buttons', itemLabel: (p) => p.fields.label.value }
+        ),
+      },
+    }),
+
+    // ------------------------------------------------------------- EMPLOYEE (staff-only page, /employee)
+    employee: singleton({
+      label: 'Team resources (/employee)',
+      path: 'content/employee',
+      format: { data: 'yaml' },
+      schema: {
+        headline: fields.text({ label: 'Headline' }),
+        intro: fields.text({ label: 'Intro', multiline: true }),
+        groups: fields.array(
+          fields.object({
+            title: fields.text({ label: 'Section title', description: 'For example: Every shift, Policies, Print' }),
+            items: fields.array(
+              fields.object({
+                label: fields.text({ label: 'Name', description: 'What staff tap on' }),
+                note: fields.text({ label: 'Short note', description: 'Optional. One line on what it is for.' }),
+                kind: fields.select({
+                  label: 'Kind',
+                  options: [
+                    { label: 'Form to fill in', value: 'form' },
+                    { label: 'Spreadsheet', value: 'sheet' },
+                    { label: 'Policy or document', value: 'doc' },
+                    { label: 'Something to print', value: 'print' },
+                  ],
+                  defaultValue: 'doc',
+                }),
+                url: fields.text({ label: 'Link', description: 'A Google Form, Sheet or other web address. Leave empty if you upload a file instead.' }),
+                file: fields.file({
+                  label: 'Or upload a file',
+                  description: 'A PDF. Only logged-in staff can open it. To replace a document, upload the new one here.',
+                  directory: 'staff-files',
+                  publicPath: '/employee/files/',
+                }),
+              }),
+              { label: 'Links and files', itemLabel: (p) => p.fields.label.value }
+            ),
+          }),
+          { label: 'Sections', itemLabel: (p) => p.fields.title.value }
         ),
       },
     }),

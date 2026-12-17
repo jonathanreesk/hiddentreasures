@@ -1,0 +1,81 @@
+headline: Team resources
+intro: Forms, policies and printables for the Hidden Treasures team. Questions about anything here? Ask your team lead.
+groups:
+- title: Every shift
+  items:
+  - label: Register closing forms
+    note: Count the drawer and log the close at the end of the day.
+    kind: sheet
+    url: https://docs.google.com/spreadsheets/d/1Usp31rGVqNfP_993COadPti2L4gB3olHI7QsSUZRTIA/edit?usp=sharing
+    file: null
+  - label: Host dashboard
+    note: The host lead's running sheet.
+    kind: sheet
+    url: https://docs.google.com/spreadsheets/d/16U3Vh0_fJN7nYgjzwe6Uoij_dEYEC1AgvbZpnXHUSow/edit?usp=sharing
+    file: null
+  - label: Production to retail handoff form
+    note: Log what production sends out to the sales floor.
+    kind: form
+    url: https://hiddentreasures.wispform.com/75ea674d
+    file: null
+- title: Supplies
+  items:
+  - label: Weekly supply checklist
+    note: Check stock levels once a week.
+    kind: form
+    url: https://docs.google.com/forms/d/e/1FAIpQLSf14w1kRhrc05GMiPOZuucWIb3E9T0dIp2v1KetNEctoobqow/viewform?usp=sf_link
+    file: null
+  - label: Supply order form
+    note: Ask for anything we are running low on.
+    kind: form
+    url: https://docs.google.com/forms/d/e/1FAIpQLSdh5HjBI8d9WGMSVmFW62u7bmKoL0EYpYM7L6Y3MtfROWWu1A/viewform?usp=sf_link
+    file: null
+- title: Policies
+  items:
+  - label: Dress code
+    note: Updated February 11, 2026.
+    kind: doc
+    url: ''
+    file: /employee/files/dress-code-2026-02-11.pdf
+  - label: Employee purchasing policy
+    note: In effect from January 1, 2025. The $20 monthly stipend, approvals and timing.
+    kind: doc
+    url: ''
+    file: /employee/files/employee-purchasing-policy-2025.pdf
+- title: Print
+  items:
+  - label: Donation receipts
+    note: Two receipts to a page, for the back door.
+    kind: print
+    url: ''
+    file: /employee/files/donation-receipt-2025.pdf
+  - label: Tag color rotation calendar
+    note: The 2024 calendar. This week's color is also shown at the top of this page.
+    kind: print
+    url: ''
+    file: /employee/files/tag-color-rotation-calendar-2024.pdf
+  - label: Christmas tree tags
+    note: Price, height and lights for each tree.
+    kind: print
+    url: ''
+    file: /employee/files/christmas-tree-tags.pdf
+  - label: Christmas box label
+    note: ''
+    kind: print
+    url: ''
+    file: /employee/files/box-label-christmas.pdf
+  - label: Fall and winter box label
+    note: Women's, men's and kids' clothing, outerwear, hats and gloves.
+    kind: print
+    url: ''
+    file: /employee/files/box-label-fall-winter.pdf
+  - label: Spring and summer box label
+    note: Women's, men's and kids' clothing, outerwear, hats and purses.
+    kind: print
+    url: ''
+    file: /employee/files/box-label-spring-summer.pdf
+  - label: Holiday box label
+    note: Easter, Halloween, St Patrick's Day, Valentine's, 4th of July and Thanksgiving.
+    kind: print
+    url: ''
+    file: /employee/files/box-label-holidays.pdf
