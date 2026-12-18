@@ -46,7 +46,7 @@ const galleryIntro = (await reader.singletons.gallery.read())?.intro;
       <a class="vf-player vf-photo" href="/gallery"><img src={fill.image} alt={fill.alt} loading="lazy" /></a>
       <div class="vf-text">
         <p class="eyebrow">Inside the store</p>
-        <h2 class="h2" style="margin-bottom:16px">Take a look inside.</h2>
+        <h2 class="h2" style="margin-bottom:16px">Photos from the store</h2>
         {galleryIntro && <p class="lead" style="margin:0 0 26px">{galleryIntro}</p>}
         <a class="btn btn-red" href="/gallery">See the gallery</a>
       </div>

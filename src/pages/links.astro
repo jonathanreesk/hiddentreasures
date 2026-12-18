@@ -9,7 +9,7 @@ const s = await reader.singletons.settings.read();
   <section class="section" style="--pt:70px">
     <div class="wrap" style="max-width:560px;text-align:center">
       <img src="/images/brand/logo-red.png" alt="Hidden Treasures Thrift Store" width="260" style="width:260px;height:auto;margin:0 auto 18px" class="pop" />
-      {l?.intro && <p class="mono pop" style="margin:0 0 32px;font-weight:700;letter-spacing:.08em;color:var(--red)">{l.intro}</p>}
+      {l?.intro && <p class="pop" style="margin:0 0 32px;font-weight:600;font-size:17px;color:var(--red)">{l.intro}</p>}
       <div style="display:flex;flex-direction:column;gap:12px">
         {l?.items.map((it, i) => (
           <a class={`btn ${it.highlight ? 'btn-red' : 'btn-outline'} pop`} href={it.href} style={`min-height:56px;font-size:16px;animation-delay:${i * 50}ms`}>{it.label}</a>

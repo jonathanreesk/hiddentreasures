@@ -259,7 +259,8 @@ Old events take care of themselves, so there's no need to delete them:
 
 A staff-only page with forms, policies and printables, moved from the old Squarespace employee page.
 
-- **Password:** add `EMPLOYEE_PASSWORD` in Vercel > Settings > Environment Variables, then redeploy. Until it is set, the page stays locked for everyone. Staff stay logged in for 30 days per device. Changing the password logs every device out.
+- **Password:** the same one as the old Squarespace page. It is kept in the repo in `config/team-password.json`, scrambled (hashed), so nobody needs Vercel access to change it. To change it, run `npm run team-password -- "new password"`, then commit and push. Vercel redeploys in about a minute. Changing it logs every device out. Staff stay logged in for 30 days per device.
+- **Keep the repo private.** The documents and the hashed password are in the repo, so anyone who can see the repo can see them.
 - **Editing:** in the editor under **Staff only > Team resources**. Each item is either a link (Google Form, Sheet and so on) or an uploaded PDF.
 - **Documents** are saved in `staff-files/` and served from `/employee/files/...` to logged-in staff only. They are not public.
 - **This week's tag color** at the top of the page comes from the tag sale weeks in Quick edits.

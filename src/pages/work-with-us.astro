@@ -10,7 +10,7 @@ const hero = await pageImage('work', '/images/uploads/staff-welcome.jpg');
 const w = await reader.singletons.work.read();
 ---
 <Layout title="Work with us" description="Real, paid jobs for men and women with barriers to employment. Apply, refer someone, or volunteer at Hidden Treasures.">
-  <PageHero eyebrow="Work with us" title={w?.headline || "You're welcome here."} lead={w?.intro} image={hero}>
+  <PageHero eyebrow="Work with us" title={w?.headline || "You're welcome here"} lead={w?.intro} image={hero}>
     <div class="btn-row" style="margin-top:32px">
       <a class="btn btn-red" href={w?.applyFormUrl || '#apply'} target={w?.applyFormUrl ? '_blank' : undefined} rel="noopener">Express interest</a>
       <a class="btn btn-ghost" href="#refer">Refer someone</a>
@@ -21,7 +21,7 @@ const w = await reader.singletons.work.read();
     <div class="wrap split" style="align-items:center">
       <div class="reveal">
         <p class="eyebrow">What to expect</p>
-        <h2 class="h2" style="margin-bottom:28px">What working here is like.</h2>
+        <h2 class="h2" style="margin-bottom:28px">What working here is like</h2>
         <ul class="checks">{w?.whatToExpect.map((x) => <li>{x}</li>)}</ul>
       </div>
       <div class="card pad reveal" style="background:var(--blue)">
@@ -36,7 +36,7 @@ const w = await reader.singletons.work.read();
     <section class="section-tight">
       <div class="wrap">
         <div class="section-head reveal" style="margin-bottom:28px">
-          <div><p class="eyebrow">Kinds of work</p><h2 class="h2">Where you might fit.</h2></div>
+          <div><p class="eyebrow">Kinds of work</p><h2 class="h2">Jobs at the store</h2></div>
         </div>
         <div class="grid3">
           {w.roles.map((r, i) => (
@@ -94,7 +94,7 @@ const w = await reader.singletons.work.read();
       </div>
       <div class="reveal" id="refer">
         <p class="eyebrow">Refer someone</p>
-        <h2 class="h2" style="margin-bottom:14px">For pastors, case workers and families.</h2>
+        <h2 class="h2" style="margin-bottom:14px">For pastors, case workers and families</h2>
         <p class="muted" style="margin:0 0 24px">{w?.referText}</p>
         <Form
           form="refer"
@@ -119,7 +119,7 @@ const w = await reader.singletons.work.read();
     <div class="wrap split">
       <div class="reveal">
         <p class="eyebrow">Volunteer</p>
-        <h2 class="h2" style="margin-bottom:14px">Lend a hand.</h2>
+        <h2 class="h2" style="margin-bottom:14px">Volunteer with us</h2>
         <p class="lead" style="margin:0">{w?.volunteerText}</p>
         {w?.volunteerTasks && w.volunteerTasks.length > 0 && (
           <div class="pills" style="margin-top:24px">{w.volunteerTasks.map((t) => <span class="pill-item">{t}</span>)}</div>

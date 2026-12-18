@@ -14,7 +14,7 @@ const s = await reader.singletons.settings.read();
 const hours = s?.donateHours.find((h) => !/closed/i.test(h.hours));
 ---
 <Layout title="Donate goods" description="Donate clothing, furniture, housewares, books, toys and more to Hidden Treasures in St Anthony, MN. Drop-off hours, what we accept, and tips for the donation door.">
-  <PageHero eyebrow="Donate goods" title="Make a difference. Donate today." lead={d?.intro} image={hero}>
+  <PageHero eyebrow="Donate goods" title="Bring your donations to the back door" lead={d?.intro} image={hero}>
     <div class="btn-row" style="margin-top:32px">
       <a class="btn btn-red" href="#dropoff">Drop-off details</a>
       <a class="btn btn-ghost" href="#accept">What we accept</a>
@@ -68,8 +68,8 @@ const hours = s?.donateHours.find((h) => !/closed/i.test(h.hours));
       <Watermark variant="badge" tone="light" opacity={0.06} rotate={-10} style="width:600px;left:-160px;bottom:-140px" />
       <div class="wrap art-row reveal" style="grid-template-columns:minmax(0,1fr) 200px">
         <div>
-          <p class="eyebrow">Want to be a hero at the donation door?</p>
-          <h2 class="h2" style="margin-bottom:28px">A few tips that help our team.</h2>
+          <p class="eyebrow">At the donation door</p>
+          <h2 class="h2" style="margin-bottom:28px">Before you drop off</h2>
           <ul class="tips" style="color:var(--cream)">{d.doorTips.map((t) => <li>{t}</li>)}</ul>
           <p class="serif" style="margin:28px 0 0;font-size:clamp(20px,5.3vw,26px);color:var(--blue)">Thank you!</p>
         </div>
@@ -99,8 +99,8 @@ const hours = s?.donateHours.find((h) => !/closed/i.test(h.hours));
   <section class="section" style="background:var(--paper)">
     <div class="wrap split">
       <div class="reveal">
-        <p class="eyebrow">Questions</p>
-        <h2 class="h2" style="margin-bottom:20px">Good to know.</h2>
+        <p class="eyebrow">Donating</p>
+        <h2 class="h2" style="margin-bottom:20px">Common questions</h2>
         <Faq items={d?.faqs ?? []} />
       </div>
       <div style="display:flex;flex-direction:column;gap:40px">
@@ -108,13 +108,13 @@ const hours = s?.donateHours.find((h) => !/closed/i.test(h.hours));
           <p class="eyebrow">Furniture and large items</p>
           {d?.pickupsPaused ? (
             <>
-              <h2 class="h3" style="font-size:clamp(25px,6.6vw,32px);margin-bottom:14px">Pickups are paused for now.</h2>
+              <h2 class="h3" style="font-size:clamp(25px,6.6vw,32px);margin-bottom:14px">Pickups are paused for now</h2>
               <p class="muted" style="margin:0 0 22px">{d?.pausedMessage}</p>
               {d?.pausedLinkUrl && <a class="btn btn-red" href={d.pausedLinkUrl}>{d.pausedLinkText || 'Learn more'}</a>}
             </>
           ) : (
             <>
-              <h2 class="h3" style="font-size:clamp(25px,6.6vw,32px);margin-bottom:14px">Schedule a pickup.</h2>
+              <h2 class="h3" style="font-size:clamp(25px,6.6vw,32px);margin-bottom:14px">Schedule a pickup</h2>
               <p class="muted" style="margin:0 0 22px">{d?.pickup}</p>
               <Form
                 form="pickup"

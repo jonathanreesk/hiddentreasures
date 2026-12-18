@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { env, TEAM_COOKIE, validSession } from '../../../lib/edit-session';
+import { TEAM_COOKIE, validSession, teamPasswordSet } from '../../../lib/edit-session';
 
 // Staff-only documents (the /staff-files folder). Only someone logged in to /employee can open them.
 export const prerender = false;
@@ -12,7 +12,7 @@ export const GET: APIRoute = async ({ params, cookies, redirect }) => {
   const name = params.name || '';
   // Plain file names only: no folders, no tricks
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || name.includes('..')) return new Response('Not found', { status: 404 });
-  if (!env('EMPLOYEE_PASSWORD') || !validSession(cookies.get(TEAM_COOKIE)?.value, 'team')) {
+  if (!teamPasswordSet() || !validSession(cookies.get(TEAM_COOKIE)?.value, 'team')) {
     return redirect(`/employee?next=${encodeURIComponent(`/employee/files/${name}`)}`, 303);
   }
   try {
