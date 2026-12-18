@@ -61,6 +61,12 @@ const hex: Record<string, string> = {
 };
 
 const action: Record<string, string> = { form: 'Open form', sheet: 'Open sheet', doc: 'Read', print: 'Print' };
+const icon: Record<string, string> = {
+  form: '<path d="M9 4h6v3H9z"/><path d="M15 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M9 13l2 2 4-4"/>',
+  sheet: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>',
+  doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  print: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+};
 const hrefFor = (it: { url: string; file: string | null }) => it.url || it.file || '';
 ---
 <Layout title="Team resources" description="Forms, policies and printables for the Hidden Treasures team." noindex>
@@ -84,6 +90,7 @@ const hrefFor = (it: { url: string; file: string | null }) => it.url || it.file 
       <section class="team-head">
         <img class="bg" src="/images/uploads/team-meeting.jpg" alt="" />
         <div class="wrap">
+          <p class="eyebrow">Team only</p>
           <h1 class="team-title">{page?.headline || 'Team resources'}</h1>
           {page?.intro && <p class="team-intro">{page.intro}</p>}
         </div>
@@ -93,7 +100,7 @@ const hrefFor = (it: { url: string; file: string | null }) => it.url || it.file 
         <section class="team-tag" aria-label="This week's tag color">
           {thisWeek ? (
             <>
-              <span class="team-swatch" style={`background:${hex[thisWeek.color] ?? hex.blue}`} aria-hidden="true"></span>
+              <span class="tagsale-tag team-swatch" style={`background:${hex[thisWeek.color] ?? hex.blue}`} aria-hidden="true"><span class="hole"></span></span>
               <p>
                 <strong>This week: <span class="cap">{thisWeek.color}</span> tags are {thisWeek.discount}</strong>, through {dateLong(thisWeek.end!)}.
                 {nextWeek && <span class="muted"> Next week: <span class="cap">{nextWeek.color}</span> tags, {nextWeek.discount}.</span>}
@@ -110,12 +117,15 @@ const hrefFor = (it: { url: string; file: string | null }) => it.url || it.file 
             <ul class="team-list">
               {g.items.filter((it) => hrefFor(it)).map((it) => (
                 <li>
-                  <a class="team-row" href={hrefFor(it)} target="_blank" rel="noopener">
+                  <a class={`team-card k-${it.kind}`} href={hrefFor(it)} target="_blank" rel="noopener">
+                    <span class="team-icon">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icon[it.kind] ?? icon.doc} />
+                    </span>
                     <span class="team-text">
                       <span class="team-name">{it.label}</span>
                       {it.note && <span class="team-note">{it.note}</span>}
+                      <span class="team-action">{action[it.kind] ?? 'Open'}<span aria-hidden="true"> →</span></span>
                     </span>
-                    <span class="team-action">{action[it.kind] ?? 'Open'}<span aria-hidden="true"> →</span></span>
                   </a>
                 </li>
               ))}
@@ -146,41 +156,45 @@ const hrefFor = (it: { url: string; file: string | null }) => it.url || it.file 
   .team-small { margin: 16px 0 0; font-size: 14px; line-height: 1.5; }
 
   .team-head { position: relative; background: var(--ink); color: #fff; overflow: hidden; }
-  .team-head .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; opacity: .3; }
-  .team-head .wrap { position: relative; padding-top: 72px; padding-bottom: 72px; }
-  .team-title { font-size: clamp(38px, 5vw, 56px); }
-  .team-intro { margin: 14px 0 0; max-width: 560px; font-size: 18px; line-height: 1.6; color: #efe8de; }
+  .team-head .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; opacity: .34; }
+  .team-head .wrap { position: relative; padding-top: 104px; padding-bottom: 104px; }
+  .team-head .eyebrow { color: var(--blue); }
+  .team-title { font-size: clamp(42px, 6vw, 68px); line-height: 1.04; }
+  .team-intro { margin: 18px 0 0; max-width: 600px; font-size: 18px; line-height: 1.65; color: #efe8de; }
 
-  .team-body { max-width: 880px; padding-top: 40px; padding-bottom: 88px; }
-  .team-tag { display: flex; gap: 14px; align-items: center; padding: 18px 20px; border-radius: 14px; background: var(--paper); box-shadow: inset 0 0 0 1px rgba(35, 31, 27, .1); }
+  .team-body { padding-top: 48px; padding-bottom: 96px; }
+  .team-tag { display: flex; gap: 20px; align-items: center; padding: 22px 26px; border-radius: 18px; background: var(--paper); box-shadow: inset 0 0 0 1px rgba(35, 31, 27, .1); }
   .team-tag p { margin: 0; line-height: 1.5; }
-  .team-swatch { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+  .team-swatch { flex: none; }
   .cap { text-transform: capitalize; }
 
-  .team-group { margin-top: 44px; }
-  .team-group-title { font-size: 26px; margin: 0 0 12px; }
-  .team-list { list-style: none; margin: 0; padding: 0; background: var(--paper); border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(35, 31, 27, .1); }
-  .team-list li + li { border-top: 1px solid rgba(35, 31, 27, .1); }
-  .team-row { display: flex; gap: 20px; align-items: center; justify-content: space-between; padding: 16px 20px; min-height: 60px; text-decoration: none; color: var(--ink); }
-  .team-list li:first-child .team-row { border-radius: 14px 14px 0 0; }
-  .team-list li:last-child .team-row { border-radius: 0 0 14px 14px; }
-  .team-list li:only-child .team-row { border-radius: 14px; }
-  .team-row:hover { background: #f8f1e6; color: var(--ink); }
-  .team-row:hover .team-action { text-decoration: underline; }
-  .team-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .team-group { margin-top: 52px; }
+  .team-group-title { font-size: 30px; margin: 0 0 18px; }
+  .team-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .team-card { display: flex; gap: 16px; align-items: flex-start; height: 100%; padding: 22px; border-radius: 18px; background: var(--paper); box-shadow: inset 0 0 0 1px rgba(35, 31, 27, .08); text-decoration: none; color: var(--ink); transition: transform .3s var(--ease), box-shadow .3s; }
+  .team-card:hover { color: var(--ink); transform: translateY(-3px); box-shadow: inset 0 0 0 1px rgba(35, 31, 27, .08), 0 18px 36px rgba(35, 31, 27, .1); }
+  .team-card:hover .team-action { text-decoration: underline; }
+  .team-icon { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; }
+  .k-form .team-icon { background: #f9dde3; color: #7d2333; }
+  .k-sheet .team-icon { background: #dcefdc; color: #2c6b3a; }
+  .k-doc .team-icon { background: #dcebf3; color: #2c5470; }
+  .k-print .team-icon { background: #f6ecd4; color: #75561a; }
+  .team-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; height: 100%; }
   .team-name { font-weight: 600; font-size: 17px; line-height: 1.35; }
   .team-note { font-size: 15px; line-height: 1.45; color: var(--muted); }
-  .team-action { flex: none; font-weight: 600; font-size: 15px; color: var(--red); white-space: nowrap; }
+  .team-action { margin-top: auto; padding-top: 10px; font-weight: 600; font-size: 15px; color: var(--red); }
 
   .team-logout { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 56px; padding-top: 24px; border-top: 1px solid rgba(35, 31, 27, .12); }
 
+  @media (max-width: 980px) { .team-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 600px) {
     .team-login { padding: 28px 22px; }
-    .team-head .wrap { padding-top: 48px; padding-bottom: 48px; }
-    .team-body { padding-top: 28px; padding-bottom: 64px; }
-    .team-group { margin-top: 36px; }
-    .team-group-title { font-size: 23px; }
-    .team-row { padding: 14px 16px; gap: 14px; }
-    .team-action { font-size: 14px; }
+    .team-head .wrap { padding-top: 64px; padding-bottom: 64px; }
+    .team-body { padding-top: 32px; padding-bottom: 64px; }
+    .team-tag { padding: 20px; gap: 16px; }
+    .team-group { margin-top: 40px; }
+    .team-group-title { font-size: 25px; margin-bottom: 14px; }
+    .team-list { grid-template-columns: 1fr; gap: 12px; }
+    .team-card { padding: 18px; }
   }
 </style>
