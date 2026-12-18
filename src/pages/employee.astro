@@ -1,7 +1,6 @@
 ---
 // Team resources: forms, policies and printables for store staff. Moved from the old Squarespace /employee page.
-// One shared team password, separate from the Quick edits password. It is stored hashed in
-// config/team-password.json; change it with `npm run team-password -- "new password"`, then commit.
+// One shared team password (EMPLOYEE_PASSWORD in Vercel), separate from the Quick edits password (EDIT_PASSWORD).
 // Staff edit the links and files in the editor under "Staff only > Team resources".
 // Documents live in /staff-files and are served by /employee/files/[name] to logged-in staff only.
 import Layout from '../layouts/Layout.astro';
