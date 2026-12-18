@@ -10,6 +10,7 @@ const sections = [
   { id: 'slides', icon: '🎞️', name: 'Homepage slides' },
   { id: 'video', icon: '🎬', name: 'Homepage video' },
   { id: 'hours', icon: '🕘', name: 'Hours' },
+  { id: 'team', icon: '📋', name: 'Team resources' },
 ];
 ---
 <!doctype html>
@@ -193,6 +194,15 @@ const sections = [
         </div>
         <div class="qe-actions"><button class="btn btn-red" type="submit">Save hours</button></div>
       </form>
+    </section>
+
+    <!-- TEAM RESOURCES -->
+    <section class="qe-card" id="team" hidden data-section>
+      <header><h2>📋 Team resources</h2><span class="qe-pill" data-team-status></span></header>
+      <p class="muted">The forms, policies and printables on the staff page at <a href="/employee" target="_blank" rel="noopener">/employee</a>. Each item is either a web link (a Google Form or Sheet) or a PDF you upload.</p>
+      <label class="qe-field" style="margin-top:16px"><span>Line under the page title</span><textarea data-team-intro rows="2" maxlength="300"></textarea></label>
+      <div data-team-groups></div>
+      <div class="qe-actions"><button type="button" class="btn btn-outline" data-add-group>+ Add a section</button><button type="button" class="btn btn-red" data-save-team>Save team resources</button></div>
     </section>
   </main>
 
@@ -725,6 +735,90 @@ const sections = [
       await busy($('button[type=submit]', f) as HTMLButtonElement, async () => { saved(await api('saveHours', { data })); });
     });
 
+    // ---------------------------------------------------------------- team resources (/employee)
+    let team: Any = { intro: '', groups: [] };
+    const teamOpen = new Set<string>();
+    const KINDS: [string, string][] = [['form', 'Form to fill in'], ['sheet', 'Spreadsheet'], ['doc', 'Policy or document'], ['print', 'Something to print']];
+    const teamStatus = (): [string, string] => { const n = (state.employee?.groups || []).reduce((a: number, g: Any) => a + (g.items || []).length, 0); return [`${n} links and files`, n ? 'on' : 'warn']; };
+    const fileName = (p: string) => p.split('/').pop() || p;
+    function readPdf(file: File): Promise<string> {
+      return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(file); });
+    }
+    function renderTeam() {
+      ($('[data-team-intro]') as HTMLTextAreaElement).value = team.intro || '';
+      const box = $('[data-team-groups]');
+      box.innerHTML = team.groups.map((g: Any, gi: number) => `<div class="qe-slide" data-tg="${gi}">
+        <div class="qe-slide-head">
+          <input class="qe-group-title" data-gt value="${esc(g.title)}" maxlength="60" placeholder="Section title, for example: Every shift" aria-label="Section title" />
+          <span class="qe-slide-tools"><button type="button" data-gmove="-1" ${gi === 0 ? 'disabled' : ''} aria-label="Move section up">↑</button><button type="button" data-gmove="1" ${gi === team.groups.length - 1 ? 'disabled' : ''} aria-label="Move section down">↓</button><button type="button" class="qe-del" data-gdel-team>Remove section</button></span>
+        </div>
+        ${(g.items || []).map((it: Any, ii: number) => { const open = teamOpen.has(`${gi}-${ii}`); return `<div class="qe-ritem ${open ? 'open' : ''}" data-ti="${ii}">
+          <div class="qe-ritem-head">
+            <span class="qe-ritem-sum"><strong>${esc(it.label) || 'New item'}</strong><small>${esc((KINDS.find(([v]) => v === it.kind) || KINDS[2])[1])} · ${it.file && !it.url ? 'PDF' : it.url ? 'Web link' : '<b class="qe-missing">needs a link or PDF</b>'}</small></span>
+            <span class="qe-slide-tools"><button type="button" data-imove="-1" ${ii === 0 ? 'disabled' : ''} aria-label="Move up">↑</button><button type="button" data-imove="1" ${ii === g.items.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button><button type="button" class="qe-mini qe-edit" data-itoggle>${open ? 'Done' : 'Edit'}</button></span></div>
+          ${open ? `<div class="qe-grid">
+            <label class="qe-field"><span>Name *</span><input data-ik="label" value="${esc(it.label)}" maxlength="100" placeholder="For example: Dress code" /></label>
+            <label class="qe-field"><span>Kind</span><select data-ik="kind">${KINDS.map(([v, l]) => `<option value="${v}" ${it.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+            <label class="qe-field qe-span"><span>Short note <small>(optional)</small></span><input data-ik="note" value="${esc(it.note)}" maxlength="160" placeholder="Optional" /></label>
+            <div class="qe-field qe-span"><span>Link or PDF *</span>
+              ${it.file && !it.url
+                ? `<div class="qe-filebox"><span>📄 ${esc(fileName(it.file))}${it._new ? ' <em>(new, goes live when you save)</em>' : ''}</span>${it._new ? '' : `<a href="${esc(it.file)}" target="_blank" rel="noopener">View</a>`}<label class="qe-mini">Replace PDF<input type="file" accept="application/pdf,.pdf" hidden data-pdf /></label><button type="button" class="qe-link" data-use-link>Use a link instead</button></div>`
+                : `<div class="qe-filebox"><input data-ik="url" value="${esc(it.url)}" placeholder="https://docs.google.com/…" inputmode="url" /><label class="qe-mini">Upload a PDF instead<input type="file" accept="application/pdf,.pdf" hidden data-pdf /></label></div>`}
+            </div>
+            <div class="qe-span" style="text-align:right"><button type="button" class="qe-del" data-idel>Remove this item</button></div>
+          </div>` : ''}</div>`; }).join('')}
+        <button type="button" class="btn btn-outline qe-sm" data-add-item style="margin-top:14px">+ Add an item</button>
+      </div>`).join('') || '<p class="muted">No sections yet.</p>';
+      const n = team.groups.reduce((a: number, g: Any) => a + (g.items || []).length, 0);
+      pill($('[data-team-status]'), `${n} links and files`, n ? 'on' : 'warn');
+      $$('[data-tg]').forEach((gBox) => {
+        const gi = +gBox.dataset.tg!, g = team.groups[gi];
+        const gt = $('[data-gt]', gBox) as HTMLInputElement; gt.oninput = () => { g.title = gt.value; dirty = true; };
+        $$('[data-gmove]', gBox).forEach((b) => (b.onclick = () => { const j = gi + +b.dataset.gmove!; [team.groups[gi], team.groups[j]] = [team.groups[j], team.groups[gi]]; teamOpen.clear(); dirty = true; renderTeam(); }));
+        ($('[data-gdel-team]', gBox) as HTMLElement).onclick = () => { if (confirm(`Remove the section "${g.title || 'untitled'}" and everything in it?`)) { team.groups.splice(gi, 1); teamOpen.clear(); dirty = true; renderTeam(); } };
+        ($('[data-add-item]', gBox) as HTMLElement).onclick = () => { g.items.push({ label: '', note: '', kind: 'doc', url: '', file: null }); teamOpen.add(`${gi}-${g.items.length - 1}`); dirty = true; renderTeam(); ($(`[data-tg="${gi}"] [data-ti]:last-of-type [data-ik="label"]`) as HTMLInputElement)?.focus(); };
+        $$('[data-ti]', gBox).forEach((row) => {
+          const ii = +row.dataset.ti!, it = g.items[ii];
+          $$('[data-ik]', row).forEach((inp) => (inp.oninput = inp.onchange = () => { it[(inp as HTMLElement).dataset.ik!] = (inp as HTMLInputElement).value; dirty = true; if ((inp as HTMLElement).dataset.ik === 'label') $('.qe-ritem-head strong', row).textContent = it.label || 'New item'; }));
+          $$('[data-imove]', row).forEach((b) => (b.onclick = () => { const j = ii + +b.dataset.imove!; [g.items[ii], g.items[j]] = [g.items[j], g.items[ii]]; const a = teamOpen.has(`${gi}-${ii}`), c = teamOpen.has(`${gi}-${j}`); teamOpen.delete(`${gi}-${ii}`); teamOpen.delete(`${gi}-${j}`); if (a) teamOpen.add(`${gi}-${j}`); if (c) teamOpen.add(`${gi}-${ii}`); dirty = true; renderTeam(); }));
+          ($('[data-itoggle]', row) as HTMLElement).onclick = () => { const k = `${gi}-${ii}`; if (teamOpen.has(k)) teamOpen.delete(k); else teamOpen.add(k); renderTeam(); };
+          const del = $('[data-idel]', row); if (del) del.onclick = () => { if (confirm(`Remove "${it.label || 'this item'}"?`)) { g.items.splice(ii, 1); teamOpen.clear(); dirty = true; renderTeam(); } };
+          const pdf = $('[data-pdf]', row) as HTMLInputElement | null;
+          if (!pdf) return;
+          const useLink = $('[data-use-link]', row); if (useLink) useLink.onclick = () => { it.file = null; it.url = ''; dirty = true; renderTeam(); };
+          pdf.onchange = async () => {
+            const f = pdf.files?.[0]; pdf.value = ''; if (!f) return;
+            if (f.type && f.type !== 'application/pdf') return toast('Please choose a PDF file.', true);
+            if (f.size > 3_000_000) return toast('That PDF is over 3 MB. Save it smaller, or share it from Google Drive and paste the link.', true);
+            row.classList.add('loading'); toast('Uploading the PDF…');
+            try {
+              const j = await api('uploadPdf', { name: f.name, data: await readPdf(f) });
+              if (j.ok) { it.file = j.path; it.url = ''; it._new = true; if (!it.label) it.label = f.name.replace(/\.pdf$/i, '').replace(/[-_]+/g, ' '); dirty = true; renderTeam(); toast('PDF uploaded. Tap "Save team resources" to put it on the staff page.'); }
+              else toast(j.error || 'Could not upload the PDF.', true);
+            } catch { toast('Could not read that file. Please try again.', true); }
+            row.classList.remove('loading');
+          };
+        });
+      });
+    }
+    ($('[data-team-intro]') as HTMLTextAreaElement).addEventListener('input', (e) => { team.intro = (e.currentTarget as HTMLTextAreaElement).value; });
+    $('[data-add-group]').addEventListener('click', () => {
+      team.groups.push({ title: '', items: [{ label: '', note: '', kind: 'doc', url: '', file: null }] }); teamOpen.add(`${team.groups.length - 1}-0`);
+      dirty = true; renderTeam(); ($('[data-tg]:last-of-type [data-gt]') as HTMLInputElement)?.focus();
+    });
+    $('[data-save-team]').addEventListener('click', async (e) => {
+      for (const g of team.groups) {
+        if (!String(g.title || '').trim()) return toast('Every section needs a title.', true);
+        for (const it of g.items) {
+          const key = `${team.groups.indexOf(g)}-${g.items.indexOf(it)}`;
+          if (!String(it.label || '').trim()) { teamOpen.add(key); renderTeam(); return toast(`Every item in "${g.title}" needs a name.`, true); }
+          if (!it.file && !/^https?:\/\//i.test(String(it.url || '').trim())) { teamOpen.add(key); renderTeam(); return toast(`"${it.label}" needs a web link starting with https://, or an uploaded PDF.`, true); }
+        }
+      }
+      const data = { intro: team.intro, groups: team.groups.map((g: Any) => ({ title: g.title, items: g.items.map(({ _new, ...it }: Any) => it) })) };
+      await busy(e.currentTarget as HTMLButtonElement, async () => { saved(await api('saveTeam', { data })); });
+    });
+
     // ---------------------------------------------------------------- home tiles
     function renderTiles() {
       const live = (state.events || []).filter((e: Any) => statusOf(e.startDate || '', e.endDate || e.startDate || '')[1] !== 'off');
@@ -737,6 +831,7 @@ const sections = [
         slides: slidesStatus(state.slides || []),
         video: videoStatus(),
         hours: [hoursSummary(), ''],
+        team: teamStatus(),
       };
       $$('[data-status-for]').forEach((el) => { const [t, c] = status[el.dataset.statusFor!] || ['', '']; el.textContent = t; el.className = 'qe-home-status ' + c; });
       $('[data-tiles-home]').hidden = false; $('[data-loading]').hidden = true;
@@ -749,9 +844,10 @@ const sections = [
       state = j;
       weeks = (j.tagSale?.weeks || []).map((w: Any) => ({ ...w }));
       gallery = (j.gallery?.items || []).map((g: Any) => ({ ...g }));
+      team = { intro: j.employee?.intro || '', groups: (j.employee?.groups || []).map((g: Any) => ({ title: g.title || '', items: (g.items || []).map((it: Any) => ({ label: it.label || '', note: it.note || '', kind: it.kind || 'doc', url: it.url || '', file: it.file || null })) })) };
       slides = (j.slides || []).map((s: Any) => ({ ...s, primary: { ...(s.primary || {}) }, secondary: { ...(s.secondary || {}) } }));
       field($('[data-tag-form]') as HTMLFormElement, 'enabled').checked = !!j.tagSale?.enabled;
-      renderEvents(); renderRibbon(); renderWeeks(); renderGallery(); renderSlides(); renderVideo(); renderHours(); renderTiles();
+      renderEvents(); renderRibbon(); renderWeeks(); renderGallery(); renderSlides(); renderVideo(); renderHours(); renderTeam(); renderTiles();
       dirty = false;
     }
 
@@ -769,7 +865,7 @@ const sections = [
     .qe-top-in { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 16px; }
     .qe-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
     .qe-brand img { width: 170px; height: auto; display: block; }
-    .qe-brand em { font-style: normal; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
+    .qe-brand em { font-style: normal; font-family: var(--sans); font-size: 15px; font-weight: 600; color: var(--red); }
     .qe-top-links { display: flex; gap: 18px; align-items: center; font-weight: 600; font-size: 15px; }
     .qe-top-links[hidden] { display: none; }
     .qe-top-links a { color: var(--ink); }
@@ -877,6 +973,25 @@ const sections = [
     .qe-tile-tools .qe-del { margin-left: auto; min-height: 34px; }
     .qe-slide { padding: 18px; border-radius: 16px; background: var(--cream); margin-top: 14px; }
     .qe-slide.ended { opacity: .7; }
+    .qe .qe-slide-head input.qe-group-title { width: auto; flex: 1 1 240px; min-width: 0; font-family: var(--serif); font-size: 19px; }
+    .qe-ritem { margin-top: 12px; padding: 16px; border-radius: 14px; background: #fff; }
+    .qe-ritem.loading { opacity: .55; pointer-events: none; }
+    .qe-ritem-head { display: flex; align-items: center; gap: 12px; }
+    .qe-ritem { padding: 12px 12px 12px 16px; }
+    .qe-ritem.open { padding: 16px; box-shadow: inset 0 0 0 2px var(--sand); }
+    .qe-ritem-sum { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .qe-ritem-sum small { color: var(--muted); font-size: 13.5px; }
+    .qe-missing { color: #8a1f2b; font-weight: 600; }
+    .qe .qe-slide-tools button.qe-edit { width: auto; height: 36px; min-height: 36px; padding: 0 16px; border-radius: 999px; background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); font-size: 14px; font-weight: 600; margin-left: 4px; }
+    .qe-ritem .qe-slide-tools { flex: none; align-items: center; }
+    @media (max-width: 720px) { .qe-ritem-head { align-items: flex-start; } .qe-ritem .qe-slide-tools button:not(.qe-edit) { width: 32px; height: 32px; } }
+    .qe-ritem .qe-grid { margin-top: 12px; }
+    .qe-filebox { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 400; }
+    .qe-filebox > input { flex: 1 1 260px; }
+    .qe-filebox > span { flex: 1 1 200px; overflow-wrap: anywhere; }
+    .qe-filebox em { color: var(--muted); font-size: 13px; }
+    .qe-filebox .qe-mini { background: var(--cream); }
+    .qe-filebox a { font-weight: 600; }
     .qe-slide-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .qe-slide-tools { margin-left: auto; display: flex; gap: 4px; }
     .qe-slide-tools button:not(.qe-del) { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #fff; cursor: pointer; font-size: 15px; }

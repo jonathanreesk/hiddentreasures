@@ -391,7 +391,7 @@ export default config({
 
     // ------------------------------------------------------------- EMPLOYEE (staff-only page, /employee)
     employee: singleton({
-      label: 'Team resources (/employee)',
+      label: 'Team resources (/employee)', // leads usually edit this in Quick edits
       path: 'content/employee',
       format: { data: 'yaml' },
       schema: {

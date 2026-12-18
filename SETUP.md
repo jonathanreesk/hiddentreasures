@@ -260,7 +260,7 @@ Old events take care of themselves, so there's no need to delete them:
 A staff-only page with forms, policies and printables, moved from the old Squarespace employee page.
 
 - **Password:** add `EMPLOYEE_PASSWORD` in Vercel > Settings > Environment Variables (the same place as `EDIT_PASSWORD` for Quick edits), then redeploy. Until it is set, the page stays locked for everyone. Staff stay logged in for 30 days per device. Changing it logs every device out.
-- **Editing:** in the editor under **Staff only > Team resources**. Each item is either a link (Google Form, Sheet and so on) or an uploaded PDF.
+- **Editing:** leads use **Quick edits** (/edit), tile **Team resources**: rename, reorder, add or remove items, paste a Google link or upload a PDF (up to 3 MB). It is also in the full editor under **Staff only > Team resources**.
 - **Documents** are saved in `staff-files/` and served from `/employee/files/...` to logged-in staff only. Anyone who can see the GitHub repo can also read them, so keep the repo private.
 - **This week's tag color** at the top of the page comes from the tag sale weeks in Quick edits.
 - The original Squarespace page is recorded in `archive/squarespace-employee/`.

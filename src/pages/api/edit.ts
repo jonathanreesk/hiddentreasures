@@ -117,8 +117,15 @@ const FILES = {
   settings: 'content/settings.yaml',
   gallery: 'content/gallery.yaml',
   home: 'content/home.yaml',
+  employee: 'content/employee.yaml',
 };
 const EVENTS = 'content/events';
+const TEAM_KINDS = ['form', 'sheet', 'doc', 'print'];
+// Staff-only documents for /employee, uploaded through Quick edits
+const staffFile = (v: unknown) => {
+  const s = str(v, 200);
+  return /^\/employee\/files\/[A-Za-z0-9][\w.-]*\.pdf$/.test(s) ? s : null;
+};
 
 // ---------------------------------------------------------------- handler
 export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
@@ -156,7 +163,7 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
   try {
     // ---- load everything
     if (action === 'load') {
-      const [announcement, homeVideo, tagSale, settings, gallery, home] = await Promise.all(Object.values(FILES).map((p) => readYaml(p).then((r) => r.data)));
+      const [announcement, homeVideo, tagSale, settings, gallery, home, employee] = await Promise.all(Object.values(FILES).map((p) => readYaml(p).then((r) => r.data)));
       const dir = await gh(`contents/${EVENTS}?ref=${BRANCH()}`);
       const list: { name: string }[] = dir.ok ? await dir.json() : [];
       const events = await Promise.all(
@@ -166,7 +173,7 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
         })
       );
       events.sort((a: any, b: any) => String(a.startDate ?? '').localeCompare(String(b.startDate ?? '')));
-      return json({ ok: true, announcement, homeVideo, tagSale, settings, gallery, slides: home?.slides ?? [], events });
+      return json({ ok: true, announcement, homeVideo, tagSale, settings, gallery, slides: home?.slides ?? [], events, employee });
     }
 
     // ---- top ribbon
@@ -266,6 +273,31 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
       return json({ ok: true });
     }
 
+    // ---- team resources (the staff page at /employee)
+    if (action === 'saveTeam') {
+      const d = body.data ?? {};
+      const cur = await readYaml(FILES.employee);
+      const groups = (Array.isArray(d.groups) ? d.groups : []).slice(0, 12).map((g: any) => ({
+        title: str(g?.title, 60),
+        items: (Array.isArray(g?.items) ? g.items : []).slice(0, 40).map((it: any) => ({
+          label: str(it?.label, 100),
+          note: str(it?.note, 160),
+          kind: TEAM_KINDS.includes(it?.kind) ? it.kind : 'doc',
+          url: url(it?.url) ?? '',
+          file: url(it?.url) ? null : staffFile(it?.file),
+        })),
+      }));
+      for (const g of groups) {
+        if (!g.title) return fail('Every section needs a title.');
+        for (const it of g.items) {
+          if (!it.label) return fail(`Every item in "${g.title}" needs a name.`);
+          if (!it.url && !it.file) return fail(`"${it.label}" needs a web link (starting with https://) or an uploaded PDF.`);
+        }
+      }
+      await writeYaml(FILES.employee, { ...cur.data, intro: str(d.intro, 300), groups }, 'Quick edit: team resources', cur.sha);
+      return json({ ok: true });
+    }
+
     // ---- events
     if (action === 'saveEvent') {
       const d = body.data ?? {};
@@ -321,6 +353,18 @@ export const POST: APIRoute = async ({ request, cookies, clientAddress }) => {
       const name = `${slugify(str(body.name, 60).replace(/\.\w+$/, '')) || 'photo'}-${Date.now().toString(36)}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
       await putFile(`public/images/uploads/${name}`, buf, `Quick edit: upload photo ${name} [photo upload]`);
       return json({ ok: true, path: `/images/uploads/${name}` });
+    }
+
+    // ---- PDF upload for team resources. Goes live with the next save of the team page.
+    if (action === 'uploadPdf') {
+      const m = /^data:application\/pdf;base64,(.+)$/.exec(String(body.data || ''));
+      if (!m) return fail('Please choose a PDF file.');
+      const buf = Buffer.from(m[1], 'base64');
+      if (buf.subarray(0, 5).toString() !== '%PDF-') return fail("That file doesn't look like a PDF.");
+      if (buf.length > 3_000_000) return fail('That PDF is too large (over 3 MB). Try saving it smaller, or share it from Google Drive and paste the link instead.');
+      const name = `${slugify(str(body.name, 60).replace(/\.\w+$/, '')) || 'document'}-${Date.now().toString(36)}.pdf`;
+      await putFile(`staff-files/${name}`, buf, `Quick edit: upload ${name} [file upload]`);
+      return json({ ok: true, path: `/employee/files/${name}` });
     }
 
     return fail('Unknown action');
